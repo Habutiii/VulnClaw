@@ -57,6 +57,27 @@ class TestAuthorize:
         assert outcome.status == "denied"
         assert "refused" in outcome.refusal_text("shell_command")
 
+    @pytest.mark.parametrize(
+        ("command", "effect"),
+        [
+            ("echo notes > notes.txt", "overwrite a file"),
+            ("Remove-Item notes.txt", "delete files"),
+            ("curl https://example.invalid", "send data"),
+            ("custom-command", "Effects are uncertain"),
+        ],
+    )
+    async def test_approval_shows_purpose_and_possible_effects(self, gate, command, effect):
+        channel = FakeChannel()
+        gate.install_channel(channel)
+        outcome = await gate.authorize(
+            GateRequest(kind="shell", display=command, purpose="Review the saved notes\nNext line")
+        )
+
+        assert not outcome.approved
+        payload = channel.views[0].to_event_payload()
+        assert payload["detail"] == r"Purpose: Review the saved notes\nNext line"
+        assert effect in payload["risk"]
+
     async def test_expiry_on_unanswered_channel(self):
         slow = ExecutionGate(timeout_seconds=1)
 

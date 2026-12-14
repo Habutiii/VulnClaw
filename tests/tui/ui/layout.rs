@@ -14,11 +14,11 @@ fn pending_execution(command: String) -> PendingExecution {
         kind: "shell".into(),
         command,
         cwd: "/tmp".into(),
-        detail: "operator review required".into(),
+        detail: "Purpose: Review saved notes.".into(),
         expires_at: String::new(),
         expires_in_secs: 300,
         received_at: Instant::now(),
-        risk: "not sandboxed".into(),
+        risk: "Output redirection may create, append to, or overwrite a file.".into(),
         scroll_offset: 0,
     }
 }
@@ -433,6 +433,9 @@ fn approval_modal_scrolls_full_code_with_fixed_footer() {
 
     terminal.draw(|frame| render(frame, &app)).unwrap();
     let first = rendered_text(&terminal);
+    assert!(first.contains("Purpose: Review saved notes."));
+    assert!(first.contains("Possible effects: Output redirection"));
+    assert!(first.contains("overwrite a file."));
     assert!(first.contains("FIRST-LINE"));
     assert!(!first.contains("LAST-LINE"));
     assert!(first.contains("[Y]"));

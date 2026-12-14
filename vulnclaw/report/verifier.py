@@ -463,7 +463,7 @@ class VerifierExecutor:
             GateRequest(
                 kind="poc",
                 display=poc_code,
-                detail="generated PoC verification",
+                purpose="Run generated code to verify the reported finding.",
             )
         ):
             return (

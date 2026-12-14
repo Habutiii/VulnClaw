@@ -37,6 +37,7 @@ class CliTtyApprovalChannel:
             lines.append(f"cwd: {view.cwd}")
         if view.detail:
             lines.append(f"detail: {view.detail}")
+        lines.append(f"Possible effects: {view.risk or 'Runs with current user privileges.'}")
         lines.append("command/code:")
         for raw in view.display_escaped.splitlines() or ["(empty)"]:
             lines.append(f"  | {raw}")
@@ -44,7 +45,6 @@ class CliTtyApprovalChannel:
             lines.append(
                 f"窗口  {view.expires_in_seconds}s 内未响应将自动拒绝"
             )
-        lines.append(f"risk: {view.risk or 'executes with current user privileges'}")
         lines.append(_hr())
         print("\n".join(lines), file=sys.stdout, flush=True)
 

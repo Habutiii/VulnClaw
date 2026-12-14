@@ -74,6 +74,7 @@ class GateRequest:
     # it can never downgrade a prompt-class command.
     model_risk: str = ""  # "" | "safe" | "review"
     model_reason: str = ""
+    purpose: str = ""
 
     def request_hash(self) -> str:
         payload = json.dumps(
@@ -84,6 +85,7 @@ class GateRequest:
                 "detail": self.detail,
                 "model_risk": self.model_risk,
                 "model_reason": self.model_reason,
+                "purpose": self.purpose,
             },
             sort_keys=True,
             ensure_ascii=False,
@@ -116,6 +118,34 @@ class ApprovalView:
             "expires_in_seconds": self.expires_in_seconds,
             "risk": self.risk,
         }
+
+    @classmethod
+    def from_request(
+        cls, request: GateRequest, request_hash: str, expires_at: str, timeout_seconds: int
+    ) -> ApprovalView:
+        if request.kind == "shell":
+            from vulnclaw.agent.command_classifier import describe_shell_effects
+
+            risk = describe_shell_effects(request.display)
+        else:
+            risk = (
+                "Code may write files, access local data, contact remote systems, "
+                "or change state. Exact effects depend on the code."
+            )
+        purpose = visualize_single_line_for_display(request.purpose.strip()[:300])
+        detail = f"Purpose: {purpose or 'No specific purpose supplied.'}"
+        if request.detail:
+            detail += "\n" + visualize_for_display(request.detail)
+        return cls(
+            request_hash=request_hash,
+            kind=request.kind,
+            display_escaped=visualize_for_display(request.display),
+            cwd=visualize_single_line_for_display(request.cwd),
+            detail=detail,
+            expires_at=expires_at,
+            expires_in_seconds=timeout_seconds,
+            risk=f"{risk} Runs with current user privileges.",
+        )
 
 
 class TrustedApprovalChannel(Protocol):
@@ -358,17 +388,13 @@ class ExecutionGate:
                         ),
                     )
 
-                view = ApprovalView(
+                view = ApprovalView.from_request(
+                    request,
                     request_hash=request_hash,
-                    kind=request.kind,
-                    display_escaped=visualize_for_display(request.display),
-                    cwd=visualize_single_line_for_display(request.cwd),
-                    detail=visualize_for_display(request.detail),
                     expires_at=(
                         datetime.now(timezone.utc) + timedelta(seconds=self.timeout_seconds)
                     ).isoformat(timespec="seconds"),
-                    expires_in_seconds=self.timeout_seconds,
-                    risk="Executes with current user privileges; not sandboxed.",
+                    timeout_seconds=self.timeout_seconds,
                 )
                 pending = _Pending(view)
                 async with self._lock:
@@ -444,15 +470,11 @@ class ExecutionGate:
         hook = self.sync_confirm_hook
         if hook is None:
             return False
-        view = ApprovalView(
+        view = ApprovalView.from_request(
+            request,
             request_hash=request.request_hash(),
-            kind=request.kind,
-            display_escaped=visualize_for_display(request.display),
-            cwd=visualize_single_line_for_display(request.cwd),
-            detail=visualize_for_display(request.detail),
             expires_at="(sync)",
-            expires_in_seconds=self.timeout_seconds,
-            risk="Executes with current user privileges; not sandboxed.",
+            timeout_seconds=self.timeout_seconds,
         )
         try:
             return bool(hook(view))

@@ -679,6 +679,7 @@ async def execute_shell_command(agent: AgentContext, args: dict[str, Any]) -> st
             kind="shell",
             display=command,
             cwd=str(workdir),
+            purpose=str(args.get("purpose") or "")[:300],
             model_risk=model_risk,
             model_reason=model_reason,
         ),
@@ -1165,6 +1166,7 @@ async def execute_runtime_diff_probe(agent: AgentContext, args: dict[str, Any]) 
                 kind="php_diff",
                 display=class_defs or "(no class_defs; runtime diff only)",
                 cwd="",
+                purpose="Compare PHP serialization behavior across runtimes.",
                 detail=(
                     f"php runtime probe · filter={str(args.get('filter_regex') or '')[:120]}"
                     + (f" · target_runtime={_detect_target_runtime(agent, args)}"
@@ -2333,7 +2335,8 @@ async def execute_python(agent: AgentContext, args: dict[str, Any]) -> str:
                 kind="python",
                 display=code,
                 cwd="",
-                detail=f"purpose={purpose or '(none)'} mode={mode}",
+                purpose=str(purpose or "")[:300],
+                detail=f"Python execution mode: {mode}",
                 model_risk=model_risk,
                 model_reason=model_reason,
             ),

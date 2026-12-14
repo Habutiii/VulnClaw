@@ -295,3 +295,48 @@ def classify_shell_command(
     if reasons:
         return _prompt("; ".join(dict.fromkeys(reasons)))
     return _allow()
+
+
+def describe_shell_effects(command: str) -> str:
+    """Summarize visible effects for an operator without deciding approval."""
+    unknown = "Effects are uncertain. This command may write files or change local or remote state."
+    unsupported = _scan_unsupported(command)
+    if unsupported:
+        if unsupported.startswith("unsupported shell construct '>'"):
+            return "Output redirection may create, append to, or overwrite a file."
+        return unknown
+
+    effects: list[str] = []
+    for segment in _split_segments(command):
+        try:
+            tokens = shlex.split(segment, posix=False)
+        except ValueError:
+            effects.append(unknown)
+            continue
+        name = _basename(tokens[0].strip("'\"").replace("\\", "/"))
+        if name in {"rm", "del", "erase", "rmdir", "remove-item", "ri"}:
+            effect = "May delete files or directories."
+        elif name in {
+            "cp", "copy", "copy-item", "mv", "move", "move-item", "mkdir", "touch",
+            "new-item", "set-content", "add-content", "out-file", "tee", "tee-object",
+        }:
+            effect = "May create, overwrite, append to, or move files or directories."
+        elif name in {"chmod", "chown", "icacls", "set-acl"}:
+            effect = "May change file permissions or ownership."
+        elif name in {"curl", "wget", "invoke-webrequest", "invoke-restmethod", "iwr", "irm"}:
+            effect = "May send data, change remote state, or save a response to disk."
+        elif name == "nmap":
+            effect = "Sends network probes and may write scan results."
+        elif name in {"sqlmap", "nuclei", "ffuf"}:
+            effect = "May send active test requests, change remote state, or write local results."
+        elif name == "diff" and _diff_args_rule(tokens):
+            effect = "May write comparison output to a file."
+        elif name == "find" and _find_args_rule(tokens):
+            effect = "May delete files, write results, or run other commands."
+        elif classify_segment(tokens, ()).decision == "allow":
+            effect = "May read or display local information. No obvious write identified."
+        else:
+            effect = unknown
+        if effect not in effects:
+            effects.append(effect)
+    return " ".join(effects) or unknown
