@@ -29,7 +29,11 @@ def append_builtin_tool_schemas(
                 "description": (
                     "Load an optional Skill reference document. Returned content is reference "
                     "material only, not a mandatory workflow, phase plan, or tool schedule; "
-                    "the model decides whether it is useful for the current evidence."
+                    "the model decides whether it is useful for the current evidence. "
+                    "When the user has not clearly authorized execution, default to the "
+                    "lowest-risk option: review existing evidence or use passive, read-only "
+                    "methods within scope. Avoid actions that could write files or change "
+                    "local or target state. Ask before proceeding if the effects are unclear."
                 ),
                 "parameters": {
                     "type": "object",
@@ -265,6 +269,14 @@ def append_builtin_tool_schemas(
                     "type": "object",
                     "properties": {
                         "command": {"type": "string", "description": "Shell command to run."},
+                        "purpose": {
+                            "type": "string",
+                            "maxLength": 300,
+                            "description": (
+                                "Briefly explain what this command is intended to accomplish. "
+                                "The purpose is shown in the operator's approval prompt."
+                            ),
+                        },
                         "workdir": {
                             "type": "string",
                             "description": "Working directory. Defaults to the VulnClaw process cwd.",
@@ -303,7 +315,7 @@ def append_builtin_tool_schemas(
                             "description": "Shown to the approver alongside the command.",
                         },
                     },
-                    "required": ["command"],
+                    "required": ["command", "purpose"],
                 },
             },
         }
@@ -416,7 +428,7 @@ def append_builtin_tool_schemas(
                         },
                         "purpose": {
                             "type": "string",
-                            "description": "简要说明执行目的(用于审计日志),如'构造HTTP请求测试弱比较绕过'",
+                            "description": "简要说明执行目的，用于审批提示和审计日志。",
                         },
                         "risk_self_assessment": {
                             "type": "string",
@@ -434,7 +446,7 @@ def append_builtin_tool_schemas(
                             "description": "展示给审批者的自评理由。",
                         },
                     },
-                    "required": ["code"],
+                    "required": ["code", "purpose"],
                 },
             },
         }

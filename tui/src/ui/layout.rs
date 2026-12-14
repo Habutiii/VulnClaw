@@ -350,7 +350,7 @@ fn render_approval_modal(frame: &mut Frame, pending: &crate::app::PendingExecuti
         return;
     }
 
-    let footer_rows = inner.height.min(3);
+    let footer_rows = inner.height.min(2);
     let body_height = inner.height.saturating_sub(footer_rows);
     if body_height > 0 {
         let body_area = Rect {
@@ -371,7 +371,7 @@ fn render_approval_modal(frame: &mut Frame, pending: &crate::app::PendingExecuti
 
     let footer_y = inner.y.saturating_add(body_height);
     let mut footer_row = 0;
-    if footer_rows == 3 {
+    if footer_rows == 2 {
         let remaining = pending.remaining_secs();
         let text = if remaining > 0 {
             format!("将在 {remaining}s 后超时自动拒绝")
@@ -384,16 +384,6 @@ fn render_approval_modal(frame: &mut Frame, pending: &crate::app::PendingExecuti
                 Style::default().fg(theme::TEXT_HINT),
             ))),
             Rect::new(inner.x, footer_y, inner.width, 1),
-        );
-        footer_row += 1;
-    }
-    if footer_rows >= 2 {
-        frame.render_widget(
-            Paragraph::new(Line::from(Span::styled(
-                pending.risk.clone(),
-                Style::default().fg(theme::GOLD),
-            ))),
-            Rect::new(inner.x, footer_y.saturating_add(footer_row), inner.width, 1),
         );
         footer_row += 1;
     }
@@ -442,6 +432,20 @@ fn approval_body_lines(pending: &crate::app::PendingExecution) -> Vec<Line<'stat
             Style::default().fg(theme::TEXT_SOFT),
         )));
     }
+    if !pending.detail.is_empty() {
+        for raw in pending.detail.lines() {
+            lines.push(Line::from(Span::styled(
+                raw.to_owned(),
+                Style::default().fg(theme::TEXT_SOFT),
+            )));
+        }
+    }
+    if !pending.risk.is_empty() {
+        lines.push(Line::from(Span::styled(
+            format!("Possible effects: {}", pending.risk),
+            Style::default().fg(theme::GOLD),
+        )));
+    }
     lines.push(Line::from(Span::styled(
         "命令/代码:",
         Style::default().fg(theme::TEXT_MUTED),
@@ -459,15 +463,6 @@ fn approval_body_lines(pending: &crate::app::PendingExecution) -> Vec<Line<'stat
             )));
         }
     }
-    if !pending.detail.is_empty() {
-        for (idx, raw) in pending.detail.split('\n').enumerate() {
-            let prefix = if idx == 0 { "原因  " } else { "      " };
-            lines.push(Line::from(Span::styled(
-                format!("{prefix}{raw}"),
-                Style::default().fg(theme::GOLD),
-            )));
-        }
-    }
     lines
 }
 
@@ -479,7 +474,7 @@ pub(crate) fn approval_body_area(area: Rect) -> Rect {
 
 pub(crate) fn approval_body_height(area: Rect) -> u16 {
     let inner_height = approval_modal_area(area).height.saturating_sub(2);
-    inner_height.saturating_sub(inner_height.min(3))
+    inner_height.saturating_sub(inner_height.min(2))
 }
 
 pub(crate) fn approval_max_scroll(pending: &crate::app::PendingExecution, area: Rect) -> usize {
