@@ -36,6 +36,16 @@ Natural language input → automated "Recon → Vulnerability Discovery → Expl
 
 ---
 
+## Fork Changes
+
+This fork is based on upstream [0b34878](https://github.com/Netw0rkNoob/VulnClaw/commit/0b34878f84b089b21fcf85ecd445315f14df0672). [Compare the fork's main branch with that baseline](https://github.com/Habutiii/VulnClaw/compare/0b34878f84b089b21fcf85ecd445315f14df0672...main).
+
+| Change | Commits and pull requests |
+| --- | --- |
+| Shell and Python approval prompts show the requested purpose and possible effects before execution, in both the CLI and native TUI. | [817dd09](https://github.com/Habutiii/VulnClaw/commit/817dd09c5d1f9aac92412d3e8bd83947afa6d4a2), [PR #1](https://github.com/Habutiii/VulnClaw/pull/1) |
+| Chrome DevTools MCP preinitialization skips disabled or absent servers. In the plain terminal, visible reasoning streams in dim italic and a cyan **Response** separator marks the transition to the answer. | [f407e41](https://github.com/Habutiii/VulnClaw/commit/f407e417abb9a5b6fe588469f2184c9bea468d4b) |
+| The plain terminal shows a cyan **Thinking** header above the reasoning and flushes output after each displayed chunk. Both headers appear once per transition, and think on/off still controls reasoning visibility. | [6333df0](https://github.com/Habutiii/VulnClaw/commit/6333df0a78f8297a2f46e02d8f7bb4030bd5beb8) |
+
 ## What It Does
 
 Give it a natural language command and watch it run a full pentest:
