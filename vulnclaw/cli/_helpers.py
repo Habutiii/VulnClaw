@@ -189,40 +189,54 @@ class TerminalStreamSink:
     def __init__(self, console: Console, show_thinking: bool = False) -> None:
         self._console = console
         self._show_thinking = show_thinking
-        self._status_printed = False
-        self._reasoning_pending = False
+        self._phase: str | None = None
+
+    def _print_thinking_header(self) -> None:
+        if self._phase in ("thinking", "reasoning"):
+            return
+        if self._phase in ("status", "response"):
+            self._console.print()
+        self._console.print(Text("────────── Thinking ──────────", style="cyan"))
+        self._console.file.flush()
+        self._phase = "thinking"
 
     def on_status(self, message: str) -> None:
-        self._reasoning_pending = False
+        if message == "Thinking...":
+            self._print_thinking_header()
+            return
         self._console.print(Text(f"{message} ", style="dim"), end="", soft_wrap=True)
-        self._status_printed = True
+        self._console.file.flush()
+        self._phase = "status"
 
     def on_thinking_token(self, token: str) -> None:
         if self._show_thinking and token:
+            self._print_thinking_header()
             self._console.print(Text(token, style="dim italic"), end="", soft_wrap=True)
-            self._reasoning_pending = True
+            self._console.file.flush()
+            self._phase = "reasoning"
 
     def on_content_token(self, token: str) -> None:
         if not token:
             return
-        if self._status_printed or self._reasoning_pending:
+        if self._phase in ("status", "reasoning"):
             self._console.print()
-            self._status_printed = False
-        if self._reasoning_pending:
+        if self._phase == "reasoning":
             self._console.print(Text("────────── Response ──────────", style="cyan"))
-            self._reasoning_pending = False
+            self._console.file.flush()
         self._console.print(Text(token), end="", soft_wrap=True)
+        self._console.file.flush()
+        self._phase = None if token.endswith("\n") else "response"
 
     def on_tool_call(self, tool_name: str, args: str) -> None:
-        self._reasoning_pending = False
+        self._phase = None
         self._console.print()
         call_text = Text(f"{_('cli.tool_calling')} {tool_name} ", style="bold cyan")
         call_text.append(str(args or "")[:100])
         self._console.print(call_text, soft_wrap=True)
-        self._status_printed = False
+        self._console.file.flush()
 
     def on_tool_result(self, result_summary: str) -> None:
-        self._reasoning_pending = False
+        self._phase = None
         self._console.print()
         preview, collapsed = _collapse_terminal_text(result_summary)
         if collapsed:
@@ -236,11 +250,12 @@ class TerminalStreamSink:
             hint += "]"
             preview = f"{preview}{hint}"
         _print_styled_plain(self._console, _("cli.tool_result"), preview)
+        self._console.file.flush()
 
     def on_stream_end(self) -> None:
-        self._reasoning_pending = False
-        self._status_printed = False
+        self._phase = None
         self._console.print()
+        self._console.file.flush()
 
 
 class JsonlStreamSink:
