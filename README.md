@@ -45,6 +45,7 @@
 | CLI 和原生 TUI 中的 Shell 和 Python 执行审批提示会在执行前显示请求目的及可能产生的影响。 | [817dd09](https://github.com/Habutiii/VulnClaw/commit/817dd09c5d1f9aac92412d3e8bd83947afa6d4a2)、[PR #1](https://github.com/Habutiii/VulnClaw/pull/1) |
 | Chrome DevTools MCP 会跳过已禁用或未配置的服务的预初始化。普通终端以暗色斜体实时显示可见推理，并在转入回答时显示青色 **Response** 分隔线。 | [f407e41](https://github.com/Habutiii/VulnClaw/commit/f407e417abb9a5b6fe588469f2184c9bea468d4b) |
 | 普通终端在推理上方显示青色 **Thinking** 标题，并在每次输出后刷新。两种标题在各自的切换时只显示一次，think on/off 仍可控制推理是否可见。 | [6333df0](https://github.com/Habutiii/VulnClaw/commit/6333df0a78f8297a2f46e02d8f7bb4030bd5beb8) |
+| 在原生 TUI 中输入 `/exit` 可退出工作台，并关闭其后端。命令补全和 `/help` 均会列出该命令。 | [4e4202c](https://github.com/Habutiii/VulnClaw/commit/4e4202cc39d66440cdd1faee3bb6795aa2fe104c) |
 
 ## 它能做什么
 
