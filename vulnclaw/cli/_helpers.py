@@ -190,22 +190,31 @@ class TerminalStreamSink:
         self._console = console
         self._show_thinking = show_thinking
         self._status_printed = False
+        self._reasoning_pending = False
 
     def on_status(self, message: str) -> None:
+        self._reasoning_pending = False
         self._console.print(Text(f"{message} ", style="dim"), end="", soft_wrap=True)
         self._status_printed = True
 
     def on_thinking_token(self, token: str) -> None:
-        if self._show_thinking:
-            self._console.print(Text(str(token or ""), style="dim italic"), end="", soft_wrap=True)
+        if self._show_thinking and token:
+            self._console.print(Text(token, style="dim italic"), end="", soft_wrap=True)
+            self._reasoning_pending = True
 
     def on_content_token(self, token: str) -> None:
-        if self._status_printed:
+        if not token:
+            return
+        if self._status_printed or self._reasoning_pending:
             self._console.print()
             self._status_printed = False
-        self._console.print(Text(str(token or "")), end="", soft_wrap=True)
+        if self._reasoning_pending:
+            self._console.print(Text("────────── Response ──────────", style="cyan"))
+            self._reasoning_pending = False
+        self._console.print(Text(token), end="", soft_wrap=True)
 
     def on_tool_call(self, tool_name: str, args: str) -> None:
+        self._reasoning_pending = False
         self._console.print()
         call_text = Text(f"{_('cli.tool_calling')} {tool_name} ", style="bold cyan")
         call_text.append(str(args or "")[:100])
@@ -213,6 +222,7 @@ class TerminalStreamSink:
         self._status_printed = False
 
     def on_tool_result(self, result_summary: str) -> None:
+        self._reasoning_pending = False
         self._console.print()
         preview, collapsed = _collapse_terminal_text(result_summary)
         if collapsed:
@@ -228,6 +238,7 @@ class TerminalStreamSink:
         _print_styled_plain(self._console, _("cli.tool_result"), preview)
 
     def on_stream_end(self) -> None:
+        self._reasoning_pending = False
         self._status_printed = False
         self._console.print()
 

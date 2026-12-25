@@ -15,6 +15,7 @@ from rich.console import Console
 from rich.text import Text
 
 from vulnclaw import __version__
+from vulnclaw.cli._helpers import TerminalStreamSink as TerminalStreamSink
 from vulnclaw.config.text_utils import format_think_tags, strip_think_tags
 from vulnclaw.i18n import _
 
@@ -47,66 +48,6 @@ def _print_styled_plain(console_obj: Console, prefix: str, body: str, *, style: 
     rendered = Text(prefix, style=style)
     rendered.append(str(body or ""))
     console_obj.print(rendered, soft_wrap=True)
-
-
-class TerminalStreamSink:
-    """CLI terminal stream renderer.
-
-    Implements StreamSink protocol for real-time terminal output.
-    """
-
-    def __init__(self, console: Console, show_thinking: bool = False) -> None:
-        self._console = console
-        self._show_thinking = show_thinking
-        self._status_printed = False
-        self._in_thinking = False
-
-    def on_status(self, message: str) -> None:
-        """Display status message like 'Thinking...'."""
-        self._console.print(Text(f"{message} ", style="dim"), end="", soft_wrap=True)
-        self._status_printed = True
-
-    def on_thinking_token(self, token: str) -> None:
-        """Receive thinking token."""
-        if self._show_thinking:
-            self._console.print(Text(str(token or ""), style="dim italic"), end="", soft_wrap=True)
-
-    def on_content_token(self, token: str) -> None:
-        """Receive content token."""
-        if self._status_printed and not self._in_thinking:
-            self._console.print()
-            self._status_printed = False
-        self._console.print(Text(str(token or "")), end="", soft_wrap=True)
-
-    def on_tool_call(self, tool_name: str, args: str) -> None:
-        """Display tool call notification."""
-        self._console.print()
-        call_text = Text(f"{_('cli.tool_calling')} {tool_name} ", style="bold cyan")
-        call_text.append(str(args or "")[:100])
-        self._console.print(call_text, soft_wrap=True)
-        self._status_printed = False
-
-    def on_tool_result(self, result_summary: str) -> None:
-        """Display tool result summary."""
-        self._console.print()
-        preview, collapsed = _collapse_terminal_text(result_summary)
-        if collapsed:
-            evidence_id = _extract_evidence_id(result_summary)
-            hint = (
-                f"\n[terminal-only preview: {len(preview)}/{len(str(result_summary or ''))} chars shown; "
-                "full output is stored as evidence"
-            )
-            if evidence_id:
-                hint += f"; saved as {evidence_id}, use evidence_search/evidence_view to revisit"
-            hint += "]"
-            preview = f"{preview}{hint}"
-        _print_styled_plain(self._console, _("cli.tool_result"), preview)
-
-    def on_stream_end(self) -> None:
-        """Handle stream end."""
-        if self._status_printed:
-            self._status_printed = False
-        self._console.print()
 
 
 ASCII_LOGO = (

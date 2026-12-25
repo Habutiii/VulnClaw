@@ -312,6 +312,10 @@ class ProbeMixin:
 
     async def _preinit_chrome_devtools(self) -> None:
         """预初始化 chrome-devtools: 提前建 session + 发现工具."""
+        server = self.config.mcp.servers.get("chrome-devtools")
+        if server is None or not server.enabled:
+            return
+
         try:
             await self._get_or_create_persistent_stdio_session("chrome-devtools")
         except BaseException:
