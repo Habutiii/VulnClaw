@@ -633,7 +633,7 @@ pub struct SlashCommand {
 }
 
 /// Slash commands rendered locally in the TUI composer palette. The first
-/// five are presentation-layer helpers; the remainder mirror the task verbs
+/// six are presentation-layer helpers; the remainder mirror the task verbs
 /// advertised by the Python backend via `capabilities.commands`. Keeping them
 /// here ensures the palette is never empty (or misleadingly tiny) while the
 /// backend is still initializing, and gives users a discoverable path to the
@@ -644,6 +644,7 @@ const LOCAL_SLASH_COMMANDS: &[(&str, &str)] = &[
     ("/config", "configure the LLM provider"),
     ("/clear", "clear the transcript"),
     ("/help", "list available commands"),
+    ("/exit", "exit the TUI"),
     ("/run ", "run a task through the Python backend"),
     ("/recon ", "run a task through the Python backend"),
     ("/scan ", "run a task through the Python backend"),
@@ -884,7 +885,9 @@ impl App {
         self.record_command(&command);
         self.push(TranscriptKind::User, format!("> {command}"));
         self.clear_composer();
-        if command == "/help" {
+        if command == "/exit" {
+            self.running = false;
+        } else if command == "/help" {
             let backend = if self.backend_commands.is_empty() {
                 "none advertised yet".to_owned()
             } else {
@@ -895,7 +898,7 @@ impl App {
                     .join(", ")
             };
             self.status(format!(
-                "Backend tasks: {backend}. Local commands: /scope, /report, /config, /clear, /help. Ctrl+C aborts a running command."
+                "Backend tasks: {backend}. Local commands: /scope, /report, /config, /clear, /help, /exit. Ctrl+C aborts a running command."
             ));
         } else if command == "/clear" {
             self.transcript.clear();
