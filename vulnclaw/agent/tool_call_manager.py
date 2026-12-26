@@ -14,6 +14,7 @@ from vulnclaw.agent.correction_layer import (
     after_tool_batch,
     after_tool_call,
     before_tool_call,
+    repeated_path_expansion_reason,
 )
 from vulnclaw.agent.subagent.tooling import (
     partition_calls as _partition_subagent_calls,
@@ -48,6 +49,14 @@ async def handle_tool_calls(agent: AgentContext, message: Any) -> str:
         func_name = tool_call.function.name
         func_args = safe_parse_tool_args(tool_call.function.arguments)
         pre_hint = before_tool_call(agent, func_name, func_args)
+        path_guard = repeated_path_expansion_reason(agent, func_name, func_args)
+        if path_guard:
+            _record_tool_call_without_new_evidence(
+                agent, func_name, func_args, f"[guard] {path_guard}", ok=False,
+                error_type="RepeatedPathExpansion",
+            )
+            results.append(f"[tool:{func_name}] [guard] {path_guard}")
+            continue
         started = time.perf_counter()
         try:
             tool_result = await agent._execute_mcp_tool(func_name, func_args)
@@ -250,6 +259,27 @@ async def _execute_single(agent: AgentContext, item: dict[str, Any]) -> dict[str
     _raise_if_subagent_cancelled(agent)
     pre_hint = before_tool_call(agent, func_name, func_args)
     started = time.perf_counter()
+    path_guard = repeated_path_expansion_reason(agent, func_name, func_args)
+    if path_guard:
+        raw = f"[guard] {path_guard}"
+        _record_tool_call_without_new_evidence(
+            agent,
+            func_name,
+            func_args,
+            raw,
+            duration_ms=_elapsed_ms(started),
+            ok=False,
+            error_type="RepeatedPathExpansion",
+        )
+        return {
+            "tool_call": tool_call,
+            "tool_call_id": tool_call.id,
+            "content": f"[tool:{func_name}] {raw}",
+            "structured_content": None,
+            "duration_ms": _elapsed_ms(started),
+            "correction": path_guard,
+            "correction_signal": None,
+        }
     redundant_local_view = _redundant_evidence_view_reason(agent, func_name, func_args)
     if redundant_local_view:
         duration_ms = _elapsed_ms(started)

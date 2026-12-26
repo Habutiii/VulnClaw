@@ -930,8 +930,13 @@ def _run_repl() -> None:
                                 if result.phase:
                                     current_phase = result.phase
                                 # 流式输出已由 TerminalStreamSink 实时显示；仅补印 sink 未显示的错误
-                                if result.output and result.output.startswith("[!]"):
-                                    _print_agent_output(result.output, config)
+                                output = result.output or ""
+                                if output.startswith(("[!]", "[tool loop paused]")):
+                                    _print_agent_output(output, config)
+                                else:
+                                    _, marker, detail = output.rpartition("\n[llm follow-up failed] ")
+                                    if marker:
+                                        _print_agent_output(f"{marker.lstrip()}{detail}", config)
 
                         await _run_repl_agent_call(agent, call=call, after_result=after_result)
 

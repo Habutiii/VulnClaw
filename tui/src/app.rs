@@ -900,7 +900,7 @@ impl App {
                     .join(", ")
             };
             self.status(format!(
-                "Backend tasks: {backend}. Local commands: /scope, /report, /config, /clear, /help, /exit. Ask about the session or recorded findings in plain text while idle. Ctrl+C aborts a running command."
+                "Backend tasks: {backend}. Local commands: /scope, /report, /config, /clear, /help, /exit. Type a message to chat while idle. Ctrl+C aborts a running command."
             ));
         } else if command == "/clear" {
             self.transcript.clear();

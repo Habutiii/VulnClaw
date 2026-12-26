@@ -241,6 +241,19 @@ async def test_session_chat_uses_recorded_findings_without_tools() -> None:
     assert reply["request_id"] == "chat"
     assert reply["result"] == {"answer": "Example finding was recorded."}
 
+    await session.handle(request("control", "follow-up", payload={
+        "operation": "session.chat",
+        "arguments": {"prompt": "Rewrite that for a nontechnical audience."},
+    }))
+
+    follow_up = complete.call_args.kwargs
+    assert "tools" not in follow_up
+    assert follow_up["messages"][1:3] == [
+        {"role": "user", "content": question},
+        {"role": "assistant", "content": "Example finding was recorded."},
+    ]
+    assert "Rewrite that for a nontechnical audience." in follow_up["messages"][-1]["content"]
+
 
 @pytest.mark.asyncio
 async def test_unadvertised_control_operation_is_rejected() -> None:

@@ -52,7 +52,7 @@ fn renders_a_composer_centered_security_workbench() {
     assert!(rendered.contains("Findings inspector (0)"));
     assert!(rendered.contains("Status"));
     assert!(rendered.contains("Subagents"));
-    assert!(rendered.contains("Type / for commands"));
+    assert!(rendered.contains("Type a message or / for commands"));
     assert!(rendered.contains("Enter send"));
     assert!(rendered.contains("ready"));
     assert!(!rendered.contains("[Skills] [Findings] [Output]"));
@@ -342,7 +342,7 @@ fn composer_is_framed_and_followed_by_the_mode_guard_model_line() {
 
     let buffer = terminal.backend().buffer();
     let input_row = (1..buffer.area.height)
-        .find(|&y| row_text(&terminal, y).contains("Type / for commands"))
+        .find(|&y| row_text(&terminal, y).contains("Type a message or / for commands"))
         .expect("composer placeholder must render");
 
     assert!(
@@ -514,7 +514,7 @@ fn composer_placeholder_renders_on_a_single_row() {
                     .unwrap_or_default()
             })
             .collect();
-        if line.contains("Type / for commands") {
+        if line.contains("Type a message or / for commands") {
             rows_with_placeholder += 1;
         }
     }

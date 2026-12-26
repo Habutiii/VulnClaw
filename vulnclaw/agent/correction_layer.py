@@ -11,6 +11,7 @@ import hashlib
 import re
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any
+from urllib.parse import urlsplit
 
 from vulnclaw.agent.agent_state import EvidenceRecord, extract_flags, one_line
 
@@ -178,6 +179,47 @@ def before_tool_call(agent: AgentContext, tool: str, arguments: dict[str, Any]) 
         )
 
     return " ".join(hints)
+
+
+def repeated_path_expansion_reason(
+    agent: AgentContext, tool: str, arguments: dict[str, Any]
+) -> str:
+    """Detect recursive URL path growth before another fetch is sent."""
+    if tool.lower().split("/")[-1] != "fetch":
+        return ""
+    raw_url = str(arguments.get("url") or "").strip()
+    current = urlsplit(raw_url)
+    current_segments = [part.lower() for part in current.path.split("/") if part]
+    if not current.netloc or len(current_segments) < 4:
+        return ""
+
+    repeated = 1
+    while (
+        len(current_segments) - repeated - 1 >= 0
+        and current_segments[-repeated - 1] == current_segments[-1]
+    ):
+        repeated += 1
+    if repeated < 3:
+        return ""
+
+    state = _agent_state(agent)
+    if state is None:
+        return ""
+    shorter_segments = [*current_segments[:-repeated], current_segments[-1]]
+    for evidence in reversed(getattr(state, "evidence", [])[-24:]):
+        if str(getattr(evidence, "tool", "")).lower().split("/")[-1] != "fetch":
+            continue
+        prior_url = str((getattr(evidence, "arguments", {}) or {}).get("url") or "")
+        prior = urlsplit(prior_url)
+        prior_segments = [part.lower() for part in prior.path.split("/") if part]
+        if prior.netloc.lower() == current.netloc.lower() and prior_segments == shorter_segments:
+            return (
+                f"Blocked fetch to {raw_url}: trailing path segment '{current_segments[-1]}' "
+                f"is repeated {repeated} times, and the shorter path was already fetched. "
+                "Stop expanding this URL; use the original endpoint or choose a different "
+                "evidence-based path."
+            )
+    return ""
 
 
 def after_tool_call(

@@ -231,7 +231,7 @@ class TerminalStreamSink:
         self._phase = None
         self._console.print()
         call_text = Text(f"{_('cli.tool_calling')} {tool_name} ", style="bold cyan")
-        call_text.append(str(args or "")[:100])
+        call_text.append(str(args or ""))
         self._console.print(call_text, soft_wrap=True)
         self._console.file.flush()
 
@@ -320,7 +320,7 @@ class JsonlStreamSink:
 
     def on_tool_call(self, tool_name: str, args: str) -> None:
         self._flush_all()
-        self._emit({"type": "log", "message": f"→ tool: {tool_name} {str(args or '')[:100]}"})
+        self._emit({"type": "log", "message": f"→ tool: {tool_name} {str(args or '')}"})
         self._status_printed = False
 
     def on_tool_result(self, result_summary: str) -> None:
