@@ -860,7 +860,7 @@ const PROMPT_MARKER_WIDTH: u16 = PROMPT_MARKER.len() as u16;
 
 fn render_composer_input(frame: &mut Frame, app: &App, composer_area: Rect) {
     let content = if app.input.is_empty() {
-        "Type / for commands"
+        "Type / for commands or ask a question"
     } else {
         app.input.as_str()
     };

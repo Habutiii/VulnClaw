@@ -900,7 +900,7 @@ impl App {
                     .join(", ")
             };
             self.status(format!(
-                "Backend tasks: {backend}. Local commands: /scope, /report, /config, /clear, /help, /exit. Ctrl+C aborts a running command."
+                "Backend tasks: {backend}. Local commands: /scope, /report, /config, /clear, /help, /exit. Ask about the session or recorded findings in plain text while idle. Ctrl+C aborts a running command."
             ));
         } else if command == "/clear" {
             self.transcript.clear();
@@ -921,8 +921,16 @@ impl App {
             } else {
                 self.error(format!("Unknown command: {command}"));
             }
-        } else {
+        } else if command.starts_with('/') {
             self.error(format!("Unknown command: {command}"));
+        } else if self.worker_active {
+            self.error("Session chat is available when the current task finishes.");
+        } else if self.pending_requests.values().any(
+            |request| matches!(request, PendingRequest::Control(operation) if operation == "session.chat"),
+        ) {
+            self.error("A session chat reply is already pending.");
+        } else if self.request_control("session.chat", serde_json::json!({ "prompt": command })) {
+            self.status("Waiting for a session chat reply…");
         }
     }
 
@@ -1688,6 +1696,16 @@ impl App {
                     // The settings operations own their feedback: it belongs in
                     // the modal, which covers the hotbar the status line uses.
                     match operation.as_str() {
+                        "session.chat" => {
+                            if let Some(answer) =
+                                result.get("answer").and_then(serde_json::Value::as_str)
+                            {
+                                self.push(TranscriptKind::System, answer.to_owned());
+                            } else {
+                                self.error("The backend returned an invalid chat reply.");
+                            }
+                            return;
+                        }
                         "config.read" => {
                             self.apply_config_read(&result);
                             return;

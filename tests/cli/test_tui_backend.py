@@ -193,6 +193,7 @@ async def test_initialize_and_two_tasks_share_one_session_backend_pid() -> None:
         "config.read",
         "config.write",
         "execution.approval.resolve",
+        "session.chat",
         "session.permission.set",
         "session.scope.reset",
         "session.scope.update",
@@ -202,6 +203,43 @@ async def test_initialize_and_two_tasks_share_one_session_backend_pid() -> None:
     assert runtime.run_count == 2
     assert [event["task_id"] for event in completed] == ["t-1", "t-2"]
     assert [event["findings"][0]["id"] for event in completed] == ["f-1", "f-2"]
+
+
+@pytest.mark.asyncio
+async def test_session_chat_uses_recorded_findings_without_tools() -> None:
+    from types import SimpleNamespace
+    from unittest.mock import Mock
+
+    runtime = FakeRuntime()
+    stream = io.StringIO()
+    session = BackendSession(JsonlWriter(stream), runtime_factory=lambda: runtime)
+    await session.handle(request("initialize", "init"))
+    runtime.state_snapshot = lambda: {
+        "findings": [{"title": "Example finding"}],
+    }
+    client = Mock()
+    client.with_options.return_value = client
+    complete = client.chat.completions.create
+    complete.return_value = SimpleNamespace(
+        choices=[SimpleNamespace(message=SimpleNamespace(content="Example finding was recorded."))]
+    )
+    runtime.config = SimpleNamespace(llm=SimpleNamespace(model="fake-1"))
+    runtime.agent = SimpleNamespace(_get_client=lambda: client)
+
+    question = "What was recorded?\nKeep it brief."
+    await session.handle(request("control", "chat", payload={
+        "operation": "session.chat",
+        "arguments": {"prompt": question},
+    }))
+
+    kwargs = complete.call_args.kwargs
+    assert "tools" not in kwargs
+    assert "Example finding" in kwargs["messages"][-1]["content"]
+    assert question in kwargs["messages"][-1]["content"]
+    reply = events(stream)[-1]
+    protocol_validator().validate(reply)
+    assert reply["request_id"] == "chat"
+    assert reply["result"] == {"answer": "Example finding was recorded."}
 
 
 @pytest.mark.asyncio
