@@ -976,6 +976,7 @@ fn a_paste_lands_in_the_settings_row_not_the_composer() {
 fn multiline_input_and_exit_work() {
     let (sender, _) = mpsc::channel();
     let mut app = App::new_disconnected(sender);
+    app.terminal_size = ratatui::layout::Rect::new(0, 0, 120, 30);
     handle_key(
         &mut app,
         KeyEvent::new(KeyCode::Char('a'), KeyModifiers::NONE),

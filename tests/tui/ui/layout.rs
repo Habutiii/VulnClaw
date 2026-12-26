@@ -53,7 +53,7 @@ fn renders_a_composer_centered_security_workbench() {
     assert!(rendered.contains("Status"));
     assert!(rendered.contains("Subagents"));
     assert!(rendered.contains("Type / for commands"));
-    assert!(rendered.contains("Tab mode"));
+    assert!(rendered.contains("Enter send"));
     assert!(rendered.contains("ready"));
     assert!(!rendered.contains("[Skills] [Findings] [Output]"));
 }

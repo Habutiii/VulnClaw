@@ -20,12 +20,12 @@ fn geometry(state: &LayoutState) -> LayoutGeometry {
 fn geometry_restores_preferences_after_temporary_terminal_compression() {
     let state = LayoutState::default();
     let original = geometry(&state);
-    let narrow = LayoutGeometry::compute(Rect::new(0, 0, 56, 14), &state, COMPOSER_ROWS);
+    let narrow = LayoutGeometry::compute(Rect::new(0, 0, 56, 16), &state, COMPOSER_ROWS);
     assert!(!narrow.too_small);
     assert_eq!(narrow.container(ContainerId::Primary).width, 16);
     assert_eq!(narrow.container(ContainerId::Center).width, 24);
     assert_eq!(narrow.container(ContainerId::Secondary).width, 16);
-    for area in [Rect::new(0, 0, 55, 30), Rect::new(0, 0, 120, 12)] {
+    for area in [Rect::new(0, 0, 55, 30), Rect::new(0, 0, 120, 14)] {
         let small = LayoutGeometry::compute(area, &state, COMPOSER_ROWS);
         assert!(small.too_small);
         assert!(small.views.is_empty());
