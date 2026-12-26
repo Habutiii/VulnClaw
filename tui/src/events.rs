@@ -7,10 +7,23 @@ use ratatui::layout::Position;
 use crate::app::{App, LlmSettings};
 
 pub fn handle_key(app: &mut App, key: KeyEvent) {
-    // crossterm emits a Press and a Release (and sometimes Repeat) event for a
-    // single physical keypress. Only act on Press, otherwise every character is
-    // handled twice. Mirrors CodeWhale's `if key.kind != KeyEventKind::Press`.
-    if key.kind != KeyEventKind::Press {
+    // Releases must not edit twice; repeats are needed for held editing keys.
+    if key.kind == KeyEventKind::Release {
+        return;
+    }
+    // Some terminal/keyboard combinations encode Backspace as BS or DEL.
+    let key = match key.code {
+        KeyCode::Char('\u{8}' | '\u{7f}') => KeyEvent { code: KeyCode::Backspace, ..key },
+        _ => key,
+    };
+
+    // Repeats are useful for editing, but must not repeat submissions or approvals.
+    if key.kind == KeyEventKind::Repeat
+        && !matches!(key.code, KeyCode::Backspace | KeyCode::Delete | KeyCode::Left | KeyCode::Right | KeyCode::Up | KeyCode::Down | KeyCode::Char(_))
+    {
+        return;
+    }
+    if key.kind == KeyEventKind::Repeat && (app.pending_execution.is_some() || app.pending_task.is_some()) {
         return;
     }
 

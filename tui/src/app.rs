@@ -1181,6 +1181,7 @@ impl App {
         if self.input_cursor == 0 {
             return;
         }
+        self.input_scroll = 0;
         let previous = previous_char_boundary(&self.input, self.input_cursor);
         self.input.drain(previous..self.input_cursor);
         self.input_cursor = previous;
