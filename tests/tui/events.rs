@@ -976,10 +976,19 @@ fn a_paste_lands_in_the_settings_row_not_the_composer() {
 fn multiline_input_and_exit_work() {
     let (sender, _) = mpsc::channel();
     let mut app = App::new_disconnected(sender);
-    handle_key(&mut app, KeyEvent::new(KeyCode::Char('a'), KeyModifiers::NONE));
+    handle_key(
+        &mut app,
+        KeyEvent::new(KeyCode::Char('a'), KeyModifiers::NONE),
+    );
     handle_key(&mut app, KeyEvent::new(KeyCode::Enter, KeyModifiers::SHIFT));
-    handle_key(&mut app, KeyEvent::new(KeyCode::Char('b'), KeyModifiers::NONE));
-    handle_key(&mut app, KeyEvent::new(KeyCode::Enter, KeyModifiers::CONTROL));
+    handle_key(
+        &mut app,
+        KeyEvent::new(KeyCode::Char('b'), KeyModifiers::NONE),
+    );
+    handle_key(
+        &mut app,
+        KeyEvent::new(KeyCode::Enter, KeyModifiers::CONTROL),
+    );
     vulnclaw_tui::events::handle_paste(&mut app, "c\r\nd");
     assert_eq!(app.input, "a\nb\nc\nd");
     app.clear_composer();
@@ -994,16 +1003,40 @@ fn backspace_handles_terminal_encodings_repeats_and_multiline() {
     let (sender, _) = mpsc::channel();
     let mut app = App::new_disconnected(sender);
     app.insert_text("a\n?");
-    handle_key(&mut app, KeyEvent::new(KeyCode::Backspace, KeyModifiers::NONE));
+    handle_key(
+        &mut app,
+        KeyEvent::new(KeyCode::Backspace, KeyModifiers::NONE),
+    );
     assert_eq!(app.input, "a\n");
-    handle_key(&mut app, KeyEvent::new_with_kind(KeyCode::Backspace, KeyModifiers::NONE, KeyEventKind::Repeat));
+    handle_key(
+        &mut app,
+        KeyEvent::new_with_kind(KeyCode::Backspace, KeyModifiers::NONE, KeyEventKind::Repeat),
+    );
     assert_eq!(app.input, "a");
-    handle_key(&mut app, KeyEvent::new(KeyCode::Char('\u{8}'), KeyModifiers::CONTROL));
+    handle_key(
+        &mut app,
+        KeyEvent::new(KeyCode::Char('\u{8}'), KeyModifiers::CONTROL),
+    );
     assert!(app.input.is_empty());
     app.insert_text("x");
-    handle_key(&mut app, KeyEvent::new(KeyCode::Char('\u{7f}'), KeyModifiers::NONE));
+    handle_key(
+        &mut app,
+        KeyEvent::new(KeyCode::Char('\u{7f}'), KeyModifiers::NONE),
+    );
     assert!(app.input.is_empty());
     app.insert_text("x");
-    handle_key(&mut app, KeyEvent::new_with_kind(KeyCode::Backspace, KeyModifiers::NONE, KeyEventKind::Release));
+    handle_key(
+        &mut app,
+        KeyEvent::new_with_kind(
+            KeyCode::Backspace,
+            KeyModifiers::NONE,
+            KeyEventKind::Release,
+        ),
+    );
     assert_eq!(app.input, "x");
+    handle_key(
+        &mut app,
+        KeyEvent::new(KeyCode::Char('h'), KeyModifiers::CONTROL),
+    );
+    assert!(app.input.is_empty());
 }

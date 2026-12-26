@@ -258,7 +258,7 @@ fn preferences_round_trip_and_recover_layout_data_independently_of_sessions() {
             .as_nanos()
     ));
     let path = directory.join("tui/layout.json");
-    assert_eq!(preferences::load(&path).unwrap().primary_width, 28);
+    assert_eq!(preferences::load(&path).unwrap().primary_width, 26);
     let mut state = LayoutState {
         primary_width: 33,
         focus: ViewId::Status,
@@ -324,7 +324,7 @@ fn preferences_round_trip_and_recover_layout_data_independently_of_sessions() {
     fs::write(&path, b"invalid json").unwrap();
     app.load_layout(path.clone());
     assert!(app.toast.contains("Layout load failed"));
-    assert_eq!(app.layout.primary_width, 28);
+    assert_eq!(app.layout.primary_width, 26);
     // A file in place of the parent directory makes persistence unavailable.
     app.layout_path = Some(path.join("layout.json"));
     app.layout.primary_width = 37;

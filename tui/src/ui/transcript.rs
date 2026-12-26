@@ -26,14 +26,14 @@ pub fn build_lines(app: &App) -> Vec<Line<'static>> {
                 TranscriptKind::Error => "Error  ",
                 TranscriptKind::Finding => "Finding  ",
             };
-            // The user's own turns carry no kind colour, so they read as plain text.
-            let style = if matches!(item.kind, TranscriptKind::User) {
-                Style::default()
-            } else {
-                theme::transcript_style(&item.kind)
+            let style = theme::transcript_style(&item.kind);
+            let label_style = match item.kind {
+                TranscriptKind::User => Style::default().fg(theme::ACTION),
+                TranscriptKind::System => Style::default().fg(theme::SEAFOAM),
+                _ => style,
             };
             Line::from(vec![
-                Span::styled(label, style.add_modifier(Modifier::BOLD)),
+                Span::styled(label, label_style.add_modifier(Modifier::BOLD)),
                 Span::styled(item.text.clone(), style),
             ])
         })

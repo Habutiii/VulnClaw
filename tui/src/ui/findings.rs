@@ -33,14 +33,19 @@ fn finding_line(app: &App, index: usize) -> Line<'static> {
     };
     Line::from(vec![
         Span::raw(marker),
-        Span::raw(format!(
-            "[{}] {} - {}",
-            finding.severity.to_uppercase(),
-            finding.title,
-            location
-        )),
+        Span::styled(
+            format!("[{}] ", finding.severity.to_uppercase()),
+            theme::severity_style(&finding.severity),
+        ),
+        Span::styled(
+            format!("{} ", finding.title),
+            Style::default().fg(theme::TEXT_BODY),
+        ),
+        Span::styled(
+            format!("- {location}"),
+            Style::default().fg(theme::TEXT_MUTED),
+        ),
     ])
-    .style(theme::severity_style(&finding.severity))
 }
 
 /// Index of the finding whose header sits on `row` of the flattened list, or

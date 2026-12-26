@@ -106,8 +106,8 @@ pub struct LayoutState {
 impl Default for LayoutState {
     fn default() -> Self {
         let mut state = Self {
-            primary_width: 28,
-            secondary_width: 40,
+            primary_width: 26,
+            secondary_width: 32,
             primary: vec![ViewInstance::new(ViewId::Status)],
             secondary: vec![
                 ViewInstance::new(ViewId::Findings),

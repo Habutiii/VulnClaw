@@ -671,11 +671,17 @@ pub(crate) fn view_block(app: &App, id: ViewId) -> Block<'static> {
         .style(Style::default().bg(theme::PANEL))
         .title(Span::styled(
             format!("{marker}{}{count}{source}{focus}{activity}", id.label()),
-            Style::default().fg(if focused {
-                theme::ACTION
-            } else {
-                theme::BORDER
-            }),
+            Style::default()
+                .fg(if focused {
+                    theme::ACTION
+                } else {
+                    theme::TEXT_SOFT
+                })
+                .add_modifier(if focused {
+                    Modifier::BOLD
+                } else {
+                    Modifier::empty()
+                }),
         ))
 }
 
@@ -863,26 +869,64 @@ fn render_composer_input(frame: &mut Frame, app: &App, composer_area: Rect) {
     } else {
         Style::default().fg(theme::TEXT_BODY)
     };
+    let line_count = app.input.split('\n').count();
+    let scroll_hint = if line_count > 3 {
+        format!(" Input | {line_count} lines | wheel to scroll ")
+    } else {
+        " Input ".to_owned()
+    };
     let block = Block::default()
         .borders(Borders::TOP | Borders::BOTTOM)
         .border_style(Style::default().fg(theme::BORDER))
+        .title(Span::styled(
+            scroll_hint,
+            Style::default().fg(theme::TEXT_MUTED),
+        ))
         .style(Style::default().bg(theme::PLATE));
     let inner = block.inner(composer_area);
     let lines: Vec<&str> = content.split('\n').collect();
     let prefix = app.input.get(..app.input_cursor).unwrap_or("");
     let cursor_row = prefix.matches('\n').count();
     let visible = usize::from(inner.height);
-    let start = cursor_row.saturating_add(1).saturating_sub(visible).saturating_sub(app.input_scroll);
-    let rendered: Vec<Line> = lines.iter().skip(start).take(visible).enumerate().map(|(index, line)| {
-        Line::from(vec![
-            Span::styled(if start + index == 0 { PROMPT_MARKER } else { "   " }, Style::default().fg(theme::ACTION).add_modifier(Modifier::BOLD)),
-            Span::styled(*line, style),
-        ])
-    }).collect();
+    let start = cursor_row
+        .saturating_add(1)
+        .saturating_sub(visible)
+        .saturating_sub(app.input_scroll);
+    let rendered: Vec<Line> = lines
+        .iter()
+        .skip(start)
+        .take(visible)
+        .enumerate()
+        .map(|(index, line)| {
+            Line::from(vec![
+                Span::styled(
+                    if start + index == 0 {
+                        PROMPT_MARKER
+                    } else {
+                        "   "
+                    },
+                    Style::default()
+                        .fg(theme::ACTION)
+                        .add_modifier(Modifier::BOLD),
+                ),
+                Span::styled(*line, style),
+            ])
+        })
+        .collect();
     frame.render_widget(Paragraph::new(rendered).block(block), composer_area);
-    if app.input.is_empty() || inner.height == 0 || inner.width == 0 || app.llm_settings.is_some() || cursor_row < start || cursor_row >= start + visible { return; }
+    if app.input.is_empty()
+        || inner.height == 0
+        || inner.width == 0
+        || app.llm_settings.is_some()
+        || cursor_row < start
+        || cursor_row >= start + visible
+    {
+        return;
+    }
     let current_line = prefix.rsplit('\n').next().unwrap_or("");
-    let cursor_x = inner.x.saturating_add(PROMPT_MARKER_WIDTH)
+    let cursor_x = inner
+        .x
+        .saturating_add(PROMPT_MARKER_WIDTH)
         .saturating_add(input_cursor_offset(current_line, current_line.len()))
         .min(inner.right().saturating_sub(1));
     frame.set_cursor_position((cursor_x, inner.y + (cursor_row - start) as u16));
@@ -917,15 +961,20 @@ fn render_command_palette(frame: &mut Frame, app: &App, area: Rect) {
         List::new(items)
             .highlight_style(
                 Style::default()
-                    .fg(theme::BG)
-                    .bg(theme::ACTION)
+                    .fg(theme::TEXT_BODY)
+                    .bg(theme::PLATE)
                     .add_modifier(Modifier::BOLD),
             )
             .block(
                 Block::default()
                     .borders(Borders::ALL)
                     .border_style(theme::BORDER)
-                    .title("Commands"),
+                    .title(Span::styled(
+                        " Commands ",
+                        Style::default()
+                            .fg(theme::TEXT_SOFT)
+                            .add_modifier(Modifier::BOLD),
+                    )),
             ),
         area,
         &mut state,
@@ -980,7 +1029,7 @@ fn render_hotbar(frame: &mut Frame, app: &App, area: Rect) {
         )
     } else {
         (
-            " Tab mode | Shift+Tab safeguard | Ctrl+P/N history | Ctrl+←/→ view | ↑/↓ scroll | Ctrl+T thinking | F5 chain | Ctrl+S save | Ctrl+R restore | Ctrl+Y copy view | Ctrl+C exit",
+            " Enter send | Shift/Ctrl+Enter newline | / commands | Ctrl+P/N history | Ctrl+C exit",
             Style::default().fg(theme::TEXT_HINT),
         )
     };

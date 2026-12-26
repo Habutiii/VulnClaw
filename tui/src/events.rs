@@ -13,17 +13,35 @@ pub fn handle_key(app: &mut App, key: KeyEvent) {
     }
     // Some terminal/keyboard combinations encode Backspace as BS or DEL.
     let key = match key.code {
-        KeyCode::Char('\u{8}' | '\u{7f}') => KeyEvent { code: KeyCode::Backspace, ..key },
+        KeyCode::Char('\u{8}' | '\u{7f}') => KeyEvent {
+            code: KeyCode::Backspace,
+            ..key
+        },
+        KeyCode::Char('h' | 'H') if key.modifiers == KeyModifiers::CONTROL => KeyEvent {
+            code: KeyCode::Backspace,
+            ..key
+        },
         _ => key,
     };
 
     // Repeats are useful for editing, but must not repeat submissions or approvals.
     if key.kind == KeyEventKind::Repeat
-        && !matches!(key.code, KeyCode::Backspace | KeyCode::Delete | KeyCode::Left | KeyCode::Right | KeyCode::Up | KeyCode::Down | KeyCode::Char(_))
+        && !matches!(
+            key.code,
+            KeyCode::Backspace
+                | KeyCode::Delete
+                | KeyCode::Left
+                | KeyCode::Right
+                | KeyCode::Up
+                | KeyCode::Down
+                | KeyCode::Char(_)
+        )
     {
         return;
     }
-    if key.kind == KeyEventKind::Repeat && (app.pending_execution.is_some() || app.pending_task.is_some()) {
+    if key.kind == KeyEventKind::Repeat
+        && (app.pending_execution.is_some() || app.pending_task.is_some())
+    {
         return;
     }
 
@@ -142,7 +160,9 @@ pub fn handle_key(app: &mut App, key: KeyEvent) {
         (KeyCode::Down, _) if app.layout.focus == ViewId::Subagents => {
             app.move_subagent_selection(true)
         }
-        (KeyCode::Enter, modifiers) if modifiers.intersects(KeyModifiers::SHIFT | KeyModifiers::CONTROL) => {
+        (KeyCode::Enter, modifiers)
+            if modifiers.intersects(KeyModifiers::SHIFT | KeyModifiers::CONTROL) =>
+        {
             app.insert_text("\n");
         }
         (KeyCode::Enter, _) if app.layout.focus == ViewId::Subagents => {
@@ -444,13 +464,21 @@ pub fn handle_mouse(app: &mut App, mouse: MouseEvent) {
             }
         }
         MouseEventKind::ScrollUp | MouseEventKind::ScrollDown if app.layout_gesture.is_none() => {
-            if geometry.container(workbench::ContainerId::Bottom).contains(point) {
+            if geometry
+                .container(workbench::ContainerId::Bottom)
+                .contains(point)
+            {
                 if mouse.kind == MouseEventKind::ScrollUp {
-                    app.input_scroll = (app.input_scroll + 1).min(app.input.split('\n').count().saturating_sub(1));
+                    app.input_scroll =
+                        (app.input_scroll + 1).min(app.input.split('\n').count().saturating_sub(1));
                 } else {
                     app.input_scroll = app.input_scroll.saturating_sub(1);
                 }
-            } else if let Some(region) = geometry.views.iter().find(|view| view.content.contains(point)) {
+            } else if let Some(region) = geometry
+                .views
+                .iter()
+                .find(|view| view.content.contains(point))
+            {
                 app.scroll_view(region.id, mouse.kind == MouseEventKind::ScrollDown);
             }
         }

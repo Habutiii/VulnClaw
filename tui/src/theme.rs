@@ -10,12 +10,12 @@ pub const CHROME: Color = Color::Rgb(32, 32, 32); // #202020
 pub const PANEL: Color = Color::Rgb(32, 32, 32); // #202020
 pub const PLATE: Color = Color::Rgb(43, 41, 39); // #2B2927
 pub const DOCK_PREVIEW: Color = Color::Rgb(72, 72, 72); // #484848
-pub const BORDER: Color = Color::Rgb(156, 107, 67); // #9C6B43
+pub const BORDER: Color = Color::Rgb(91, 86, 81); // quiet border; focus uses ACTION
 
 pub const TEXT_BODY: Color = Color::Rgb(230, 233, 239); // #E6E9EF
 pub const TEXT_SOFT: Color = Color::Rgb(194, 200, 210); // #C2C8D2
 pub const TEXT_MUTED: Color = Color::Rgb(160, 168, 181); // #A0A8B5
-pub const TEXT_HINT: Color = Color::Rgb(124, 133, 147); // #7C8593
+pub const TEXT_HINT: Color = Color::Rgb(151, 159, 171); // readable secondary labels
 
 pub const ACTION: Color = Color::Rgb(255, 158, 85); // #FF9E55
 pub const SEAFOAM: Color = Color::Rgb(255, 176, 92); // #FFB05C warm amber accent secondary

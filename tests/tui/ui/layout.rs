@@ -350,10 +350,10 @@ fn composer_is_framed_and_followed_by_the_mode_guard_model_line() {
         "the input must be framed above"
     );
     assert!(
-        row_text(&terminal, input_row + 1).contains('─'),
+        row_text(&terminal, input_row + 3).contains('─'),
         "the input must be framed below"
     );
-    let status = row_text(&terminal, input_row + 2);
+    let status = row_text(&terminal, input_row + 4);
     assert!(status.contains("Agent"), "mode belongs under the frame");
     assert!(status.contains("Ask"), "guard belongs under the frame");
     // The marker is an ambiguous-width glyph, so the rendered row may pad it by
