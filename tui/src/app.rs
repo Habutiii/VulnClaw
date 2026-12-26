@@ -656,7 +656,7 @@ const LOCAL_SLASH_COMMANDS: &[(&str, &str)] = &[
 const MAX_COMMAND_HISTORY: usize = 50;
 
 /// Rows the composer frame occupies: top rule, input row, bottom rule.
-pub const COMPOSER_FRAME_ROWS: u16 = 3;
+pub const COMPOSER_FRAME_ROWS: u16 = 5;
 /// Rows for the mode / guard / model line beneath the composer frame. These
 /// indicators used to live in the header; they moved down so the header carries
 /// only brand, live worker state and the provider badge.
@@ -692,6 +692,7 @@ pub struct App {
     pub layout_path: Option<std::path::PathBuf>,
     pub input: String,
     pub input_cursor: usize,
+    pub input_scroll: usize,
     /// Outstanding ExecutionGate request rendered as a blocking modal.
     /// Set by the structured `approval_required` event; resolved with
     /// Y/N/Esc only.
@@ -778,6 +779,7 @@ impl App {
             layout_path: None,
             input: String::new(),
             input_cursor: 0,
+            input_scroll: 0,
             pending_execution: None,
             command_history: Vec::new(),
             history_index: None,
@@ -1158,17 +1160,16 @@ impl App {
     pub fn clear_composer(&mut self) {
         self.input.clear();
         self.input_cursor = 0;
+        self.input_scroll = 0;
         self.palette_selection = 0;
         self.clear_history_navigation();
     }
 
-    /// Insert pasted/IME text into the presentation-only composer. Newlines are
-    /// dropped so a multi-line paste never submits more than one command.
+    /// Insert text with normalized line endings.
     pub fn insert_text(&mut self, text: &str) {
-        for character in text
-            .chars()
-            .filter(|character| *character != '\r' && *character != '\n')
-        {
+        let normalized = text.replace("\r\n", "\n").replace('\r', "\n");
+        self.input_scroll = 0;
+        for character in normalized.chars() {
             self.input.insert(self.input_cursor, character);
             self.input_cursor += character.len_utf8();
         }

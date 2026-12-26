@@ -129,6 +129,9 @@ pub fn handle_key(app: &mut App, key: KeyEvent) {
         (KeyCode::Down, _) if app.layout.focus == ViewId::Subagents => {
             app.move_subagent_selection(true)
         }
+        (KeyCode::Enter, modifiers) if modifiers.intersects(KeyModifiers::SHIFT | KeyModifiers::CONTROL) => {
+            app.insert_text("\n");
+        }
         (KeyCode::Enter, _) if app.layout.focus == ViewId::Subagents => {
             app.open_selected_subagent()
         }
@@ -428,11 +431,13 @@ pub fn handle_mouse(app: &mut App, mouse: MouseEvent) {
             }
         }
         MouseEventKind::ScrollUp | MouseEventKind::ScrollDown if app.layout_gesture.is_none() => {
-            if let Some(region) = geometry
-                .views
-                .iter()
-                .find(|view| view.content.contains(point))
-            {
+            if geometry.container(workbench::ContainerId::Bottom).contains(point) {
+                if mouse.kind == MouseEventKind::ScrollUp {
+                    app.input_scroll = (app.input_scroll + 1).min(app.input.split('\n').count().saturating_sub(1));
+                } else {
+                    app.input_scroll = app.input_scroll.saturating_sub(1);
+                }
+            } else if let Some(region) = geometry.views.iter().find(|view| view.content.contains(point)) {
                 app.scroll_view(region.id, mouse.kind == MouseEventKind::ScrollDown);
             }
         }

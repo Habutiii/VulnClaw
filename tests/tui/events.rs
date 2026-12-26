@@ -971,3 +971,19 @@ fn a_paste_lands_in_the_settings_row_not_the_composer() {
         "sk-pasted"
     );
 }
+
+#[test]
+fn multiline_input_and_exit_work() {
+    let (sender, _) = mpsc::channel();
+    let mut app = App::new_disconnected(sender);
+    handle_key(&mut app, KeyEvent::new(KeyCode::Char('a'), KeyModifiers::NONE));
+    handle_key(&mut app, KeyEvent::new(KeyCode::Enter, KeyModifiers::SHIFT));
+    handle_key(&mut app, KeyEvent::new(KeyCode::Char('b'), KeyModifiers::NONE));
+    handle_key(&mut app, KeyEvent::new(KeyCode::Enter, KeyModifiers::CONTROL));
+    vulnclaw_tui::events::handle_paste(&mut app, "c\r\nd");
+    assert_eq!(app.input, "a\nb\nc\nd");
+    app.clear_composer();
+    app.insert_text("/exit");
+    handle_key(&mut app, KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE));
+    assert!(!app.running);
+}

@@ -863,40 +863,29 @@ fn render_composer_input(frame: &mut Frame, app: &App, composer_area: Rect) {
     } else {
         Style::default().fg(theme::TEXT_BODY)
     };
-    // Rules above and below the prompt separate it from the transcript above and
-    // the mode/guard line below; the marker, text and cursor share one row.
     let block = Block::default()
         .borders(Borders::TOP | Borders::BOTTOM)
         .border_style(Style::default().fg(theme::BORDER))
         .style(Style::default().bg(theme::PLATE));
     let inner = block.inner(composer_area);
-    frame.render_widget(
-        Paragraph::new(Line::from(vec![
-            Span::styled(
-                PROMPT_MARKER,
-                Style::default()
-                    .fg(theme::ACTION)
-                    .add_modifier(Modifier::BOLD),
-            ),
-            Span::styled(content, style),
-        ]))
-        .block(block),
-        composer_area,
-    );
-    if app.input.is_empty() || inner.height == 0 || inner.width == 0 {
-        return;
-    }
-    // ratatui holds a single cursor per frame; the settings modal draws after
-    // the composer and owns it while it is open.
-    if app.llm_settings.is_some() {
-        return;
-    }
-    let cursor_x = inner
-        .x
-        .saturating_add(PROMPT_MARKER_WIDTH)
-        .saturating_add(input_cursor_offset(&app.input, app.input_cursor))
+    let lines: Vec<&str> = content.split('\n').collect();
+    let prefix = app.input.get(..app.input_cursor).unwrap_or("");
+    let cursor_row = prefix.matches('\n').count();
+    let visible = usize::from(inner.height);
+    let start = cursor_row.saturating_add(1).saturating_sub(visible).saturating_sub(app.input_scroll);
+    let rendered: Vec<Line> = lines.iter().skip(start).take(visible).enumerate().map(|(index, line)| {
+        Line::from(vec![
+            Span::styled(if start + index == 0 { PROMPT_MARKER } else { "   " }, Style::default().fg(theme::ACTION).add_modifier(Modifier::BOLD)),
+            Span::styled(*line, style),
+        ])
+    }).collect();
+    frame.render_widget(Paragraph::new(rendered).block(block), composer_area);
+    if app.input.is_empty() || inner.height == 0 || inner.width == 0 || app.llm_settings.is_some() || cursor_row < start || cursor_row >= start + visible { return; }
+    let current_line = prefix.rsplit('\n').next().unwrap_or("");
+    let cursor_x = inner.x.saturating_add(PROMPT_MARKER_WIDTH)
+        .saturating_add(input_cursor_offset(current_line, current_line.len()))
         .min(inner.right().saturating_sub(1));
-    frame.set_cursor_position((cursor_x, inner.y));
+    frame.set_cursor_position((cursor_x, inner.y + (cursor_row - start) as u16));
 }
 
 /// Distance in display cells from the start of the prompt text to the cursor.
